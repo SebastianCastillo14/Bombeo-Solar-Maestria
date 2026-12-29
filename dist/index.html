@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Calcula el caudal, la capacidad fotovoltaica y los costos de bombeo de agua en Hunucmá, Yucatán. Consulta apoyos para proyectos rurales.">
+  <title>Mapa de Hunucmá · Bombeo Solar Rural</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="fonts/DMSans_400Regular.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="fonts/DMSans_700Bold.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="map.css">
+  <script defer src="vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <a href="#main" class="sr skip">Saltar al contenido</a>
+  <header class="topbar">
+    <div class="wrap bar">
+      <a class="brand" href="#mapa" aria-label="Bombeo Solar Rural, inicio">Bombeo Solar Rural</a>
+      <nav id="nav" aria-label="Principal">
+        <a href="#mapa" aria-current="page">Mapa</a>
+        <a id="sim-link" href="#simulador" hidden>Simulador</a>
+        <a href="#proyectos">Mis proyectos</a>
+        <a href="#apoyos">Apoyos</a>
+        <a href="#metodologia">Metodología</a>
+        <a href="#proyecto">El proyecto</a>
+      </nav>
+      <div class="actions">
+        <button class="btn primary" id="save" hidden data-action="save"><i data-i="save" data-size="18"></i><span>Guardar<span class="save-long"> proyecto</span></span></button>
+        <button id="menu" class="icon-button" aria-label="Menú principal" aria-expanded="false" aria-controls="nav" data-action="menu"><i data-i="menu" data-size="24"></i></button>
+      </div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div id="mapa" class="view" aria-label="Localizador de proyectos"></div>
+    <div id="simulador" class="view" hidden>
+      <section class="hero" aria-labelledby="title">
+        <img class="hero-art" alt="" src="assets/hunucma.webp" width="2172" height="724" loading="lazy">
+        <div class="wrap hero-copy">
+          <h1 id="title">Simulador de bombeo solar</h1>
+          <p>Estima la capacidad y el costo de tu sistema de bombeo fotovoltaico.</p>
+          <div class="place">
+            <button type="button" data-action="change-location" id="sim-zone" title="Cambiar ubicación"><i data-i="pin" data-size="19"></i><span id="zone-name">Hunucmá, Yucatán</span><i data-i="down" data-size="16"></i></button>
+            <span class="divider"></span>
+            <button type="button" data-help="hsp"><i data-i="sun" data-size="21"></i><span><span id="currentHsp">5.47</span> horas sol pico</span><i data-i="info" data-size="16"></i></button>
+          </div>
+        </div>
+      </section>
+      <div class="wrap workspace">
+        <div id="project-line" hidden></div>
+        <div class="columns">
+          <section class="card data-card" aria-labelledby="data-title">
+            <div class="section-head">
+              <h2 id="data-title">Datos del proyecto</h2>
+              <button class="link reset" data-action="reset"><i data-i="reset" data-size="17"></i>Restablecer</button>
+            </div>
+            <div class="tabs" role="tablist" aria-label="Datos de entrada">
+              <button id="water-tab" role="tab" aria-selected="true" aria-controls="water" data-tab="water"><i data-i="drop"></i>Bombeo</button>
+              <button id="solar-tab" role="tab" aria-selected="false" aria-controls="solar" data-tab="solar" tabindex="-1"><i data-i="sun"></i>Sistema solar</button>
+              <button id="costs-tab" role="tab" aria-selected="false" aria-controls="costs" data-tab="costs" tabindex="-1"><i data-i="money"></i>Costos</button>
+            </div>
+            <form novalidate id="params" autocomplete="off">
+              <div role="tabpanel" id="water" aria-labelledby="water-tab"></div>
+              <div role="tabpanel" id="solar" aria-labelledby="solar-tab" hidden></div>
+              <div role="tabpanel" id="costs" aria-labelledby="costs-tab" hidden></div>
+            </form>
+            <p class="example-note"><i data-i="info" data-size="18"></i><span id="example-message">Los datos iniciales son de ejemplo. Ajústalos según tu proyecto.</span></p>
+          </section>
+          <section class="card results" aria-labelledby="results-title">
+            <div class="section-head">
+              <h2 id="results-title">Resultados estimados</h2>
+              <button class="link" data-action="report"><i data-i="file" data-size="18"></i>Ver reporte</button>
+            </div>
+            <div id="validation" role="alert" hidden></div>
+            <div id="live">
+              <div class="power">
+                <div>
+                  <div class="power-label">Potencia solar instalada</div>
+                  <div class="power-value"><strong id="kw">—</strong> kWp</div>
+                  <div class="power-caption" id="panels"></div>
+                </div>
+                <img alt="" src="assets/solar.svg" width="187" height="115">
+              </div>
+              <dl id="metrics"></dl>
+              <span id="announce" class="sr" role="status" aria-atomic="true"></span>
+            </div>
+            <div id="warnings"></div>
+          </section>
+        </div>
+        <section class="card economic" aria-labelledby="eco-title" id="economics">
+          <div class="section-head">
+            <h2 id="eco-title">Evaluación económica</h2>
+            <button class="link" data-action="edit-costs"><i data-i="sliders" data-size="18"></i>Ajustar costos</button>
+          </div>
+          <div id="econ-content"></div>
+        </section>
+        <div class="place-links"><button class="link" data-action="change-location"><i data-i="pin" data-size="17"></i>Cambiar ubicación</button><button class="link" data-action="water"><i data-i="drop" data-size="17"></i>Datos del agua</button></div>
+        <p class="disclaimer">Estimación preliminar. Verifica el aforo del pozo, las condiciones del sitio y la curva de la bomba antes de cotizar.</p>
+      </div>
+    </div>
+    <div class="view wrap inner" id="proyectos" hidden></div>
+    <div class="view wrap inner" id="apoyos" hidden></div>
+    <div class="view wrap inner" id="metodologia" hidden></div>
+    <section class="view project" id="proyecto" aria-labelledby="project-title" hidden>
+      <header class="project-banner">
+        <div class="wrap project-heading">
+          <div>
+            <p class="course">Proyecto Terminal I <span>·</span> PGER-003</p>
+            <h1 id="project-title">Bombeo solar rural en Yucatán</h1>
+            <p class="project-lead">¿Cuántos paneles hacen falta para bombear agua y cuánto costaría cada metro cúbico? Esta plataforma ayuda a las comunidades rurales a estimarlo antes de invertir.</p>
+          </div>
+          <div id="study-map" role="img" aria-label="Municipio de Hunucmá al noroeste del estado de Yucatán"></div>
+        </div>
+      </header>
+      <div class="wrap project-grid">
+        <section class="card purpose" aria-labelledby="purpose-title">
+          <h2 id="purpose-title">Objetivo general</h2>
+          <p>Desarrollar y validar un prototipo de plataforma web que facilite el acceso a la información, así como la evaluación técnico-económica preliminar de proyectos de bombeo solar fotovoltaico en zonas rurales de Yucatán.</p>
+          <div class="case-study">
+            <h3><i data-i="pin"></i> Caso de estudio en Hunucmá</h3>
+            <p>La primera etapa se centra en este municipio. El equipo planea contrastar las estimaciones de bombeo y costos con mediciones de pozos y cotizaciones locales.</p>
+            <a href="#mapa">Ver mapa de Hunucmá</a>
+          </div>
+          <details>
+            <summary>Objetivos específicos <i data-i="down"></i></summary>
+            <ol>
+              <li>Identificar qué información necesita la comunidad y conocer sus condiciones hidráulicas, energéticas y socioeconómicas.</li>
+              <li>Estimar la demanda de agua, el caudal, la carga dinámica total y la capacidad fotovoltaica necesaria.</li>
+              <li>Calcular la inversión, los gastos de operación y mantenimiento, el costo por metro cúbico y, cuando corresponda, el tiempo de recuperación de la inversión.</li>
+              <li>Reunir los programas de apoyo y financiamiento con su vigencia, requisitos, criterios de elegibilidad y orientación para solicitarlos.</li>
+              <li>Mostrar en la plataforma los resultados de la evaluación técnica y económica.</li>
+            </ol>
+          </details>
+        </section>
+        <section class="card project-team" aria-labelledby="team-title">
+          <h2 id="team-title">Integrantes del equipo</h2>
+          <ul>
+            <li><span aria-hidden="true">SC</span>Sebastián Castillo Sánchez</li>
+            <li><span aria-hidden="true">JF</span>Joel Franco Lizama</li>
+            <li><span aria-hidden="true">JR</span>José Antonio Rodriguez Ek</li>
+          </ul>
+          <div class="institution">
+            <i data-i="book" data-size="22"></i>
+            <div><h3>Instituto Tecnológico del Petróleo y Energía</h3>
+            <p>ITPE · Proyecto Terminal I</p></div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap"><span>Bombeo Solar Rural · Yucatán</span><a href="#proyecto">Proyecto Terminal I · ITPE</a></div></footer>
+  <dialog aria-labelledby="dialog-title"><div class="modal"></div></dialog>
+  <div class="toast" role="status" hidden></div>
+  <noscript>Para utilizar el simulador, activa JavaScript en tu navegador.</noscript>
+</body>
+</html>
